@@ -7,6 +7,7 @@ import Image from "next/image";
 const COURSE = "CS 5610";
 const YOUR_NAME = "Dhairya Pinakinkumar Patel";
 const REPO = "https://github.com/HABER7789/kambaz-next-js-fa25";
+const SECTION ="SEC 05 FALL 2025"
 
 
 export default function Lab1() {
@@ -21,7 +22,7 @@ export default function Lab1() {
                     <a href={REPO} target="_blank" rel="noreferrer">{REPO}</a>
                 </p>
                 <p>
-                    Course: {COURSE}
+                    Course: {COURSE} Section: {SECTION}
                 </p>
                 <ul>
                     <li><Link href="/Labs/Lab1">Lab 1: HTML Examples</Link></li>
