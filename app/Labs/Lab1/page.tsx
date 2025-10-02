@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 
 const COURSE = "CS 5610";
 const YOUR_NAME = "Dhairya Pinakinkumar Patel";
@@ -180,16 +181,26 @@ export default function Lab1() {
                 <div id="wd-images">
                     <h4>Image tag</h4>
                     Loading an image from the internet: <br />
-                    <img
+                    <Image
                         id="wd-starship"
-                        width="400px"
                         src="https://www.staradvertiser.com/wp-content/uploads/2021/08/web1_Starship-gap2.jpg"
-                        alt="Starship"
+                        alt="SpaceX Starship on the launch mount"
+                        width={800}   // intrinsic width (pick a sensible size)
+                        height={533}  // intrinsic height (maintains aspect ratio)
+                        priority      // since it's above the fold in a lab, loads eagerly
+                        style={{ width: "400px", height: "auto" }} // matches your previous 400px display
+                        unoptimized
                     />
                     <br />
                     Loading a local image:
                     <br />
-                    <img id="wd-teslabot" src="/images/teslabot.jpg" height="200px" alt="Teslabot" />
+                    <Image
+                        id="wd-teslabot"
+                        src="/images/teslabot.jpg"  // from /public/images/teslabot.jpg
+                        alt="Tesla Bot prototype"
+                        width={300}
+                        height={200}
+                    />
                 </div>
                 <div id="wd-forms">
                     <h4>Form Elements</h4>

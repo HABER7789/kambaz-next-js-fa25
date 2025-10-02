@@ -1,20 +1,26 @@
-import Link from "next/link";
+"use client";
+
 export default function Profile() {
     return (
-        <div id="wd-profile-screen">
-            <h3>Profile</h3>
-            <input defaultValue="alice" placeholder="username" className="wd-username" /><br />
-            <input defaultValue="123" placeholder="password" type="password"
-                className="wd-password" /><br />
-            <input defaultValue="Alice" placeholder="First Name" id="wd-firstname" /><br />
-            <input defaultValue="Wonderland" placeholder="Last Name" id="wd-lastname" /><br />
-            <input defaultValue="2000-01-01" type="date" id="wd-dob" /><br />
-            <input defaultValue="alice@wonderland" type="email" id="wd-email" /><br />
-            <select defaultValue="FACULTY" id="wd-role">
-                <option value="USER">User</option>       <option value="ADMIN">Admin</option>
-                <option value="FACULTY">Faculty</option> <option value="STUDENT">Student</option>
-            </select><br />
-            <Link href="Signin" > Sign out </Link>
+        <div id="wd-profile-screen" className="p-3" style={{ maxWidth: 420 }}>
+            <h3 className="mb-3">Profile</h3>
+
+            <input id="wd-profile-first" placeholder="first name" defaultValue="Dhairya"
+                className="form-control mb-2" />
+            <input id="wd-profile-last" placeholder="last name" defaultValue="Patel"
+                className="form-control mb-2" />
+            <input id="wd-profile-id" placeholder="514" defaultValue="514"
+                className="form-control mb-2" />
+            <input id="wd-profile-dob" type="date" className="form-control mb-2" />
+            <input id="wd-profile-email" placeholder="patel.dhairya@northeastern.edu" defaultValue="patel.dhairya@northeastern.edu"
+                className="form-control mb-2" />
+            <select id="wd-profile-role" className="form-control mb-3" defaultValue="User">
+                <option>User</option>
+                <option>TA</option>
+                <option>Faculty</option>
+            </select>
+
+            <button id="wd-signout-btn" className="btn btn-danger w-100">Signout</button>
         </div>
     );
 }

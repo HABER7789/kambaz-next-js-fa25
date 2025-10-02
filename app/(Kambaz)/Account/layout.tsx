@@ -1,14 +1,12 @@
-import { ReactNode } from "react";
-import KambazNavigation from "./Navigation";
-export default function KambazLayout({ children }: Readonly<{ children: ReactNode }>) {
+import AccountNavigation from "./Navigation";
+
+export default function AccountLayout({ children }: { children: React.ReactNode }) {
     return (
-        <table>
-            <tbody>
-                <tr>
-                    <td valign="top" width="200">  <KambazNavigation /> </td>
-                    <td valign="top" width="100%"> {children}           </td>
-                </tr>
-            </tbody>
-        </table>
+        <div className="d-flex">
+            <div className="me-4" style={{ width: 220 }}>
+                <AccountNavigation />
+            </div>
+            <div className="flex-fill">{children}</div>
+        </div>
     );
 }
