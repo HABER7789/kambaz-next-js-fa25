@@ -22,7 +22,7 @@ export default function Signin() {
             />
 
             <Link
-                href="/Account/Profile"
+                href="/Dashboard"
                 id="wd-signin-btn"
                 className="btn btn-primary w-100 mb-2"
             >

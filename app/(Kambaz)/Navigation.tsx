@@ -11,7 +11,6 @@ import { FaFlask } from "react-icons/fa6";
 export default function KambazNavigation() {
     const pathname = usePathname();
 
-
     const isActive = (href: string) =>
         pathname === href || pathname.startsWith(href + "/");
 
@@ -20,13 +19,38 @@ export default function KambazNavigation() {
         id: string;
         label: string;
         Icon: React.ComponentType<{ className?: string }>;
-
-        whiteIconWhenIdle?: boolean;
+        variant?: "account" | "dashboard" | "default";
     };
 
-    const Item = ({ href, id, label, Icon, whiteIconWhenIdle }: ItemProps) => {
-        const active = isActive(href);
+    const Item = ({ href, id, label, Icon, variant = "default" }: ItemProps) => {
+        // --- Special rules for Account ---
+        if (variant === "account") {
+            return (
+                <ListGroupItem className="bg-black border-0 text-center">
+                    <Link href={href} id={id} className="text-white text-decoration-none d-inline-block w-100">
+                        <Icon className="fs-1 text-white" />
+                        <br />
+                        <span className="fs-6">{label}</span>
+                    </Link>
+                </ListGroupItem>
+            );
+        }
 
+        
+        if (variant === "dashboard") {
+            return (
+                <ListGroupItem className="bg-white border-start border-0 border-dark text-center">
+                    <Link href={href} id={id} className="text-danger text-decoration-none d-inline-block w-100">
+                        <Icon className="fs-1 text-danger" />
+                        <br />
+                        <span className="fs-6">{label}</span>
+                    </Link>
+                </ListGroupItem>
+            );
+        }
+
+        // --- Default items use "active" logic ---
+        const active = isActive(href);
         const itemCls =
             "border-0 text-center " +
             (active ? "bg-white border-start border-3 border-dark" : "bg-black");
@@ -35,18 +59,11 @@ export default function KambazNavigation() {
             "text-decoration-none d-inline-block w-100 " +
             (active ? "text-danger" : "text-white");
 
-
-        const iconIdle = whiteIconWhenIdle ? "text-white" : "text-danger";
-        const iconCls = "fs-1 " + (active ? "text-danger" : iconIdle);
+        const iconCls = "fs-1 " + (active ? "text-danger" : "text-danger");
 
         return (
             <ListGroupItem className={itemCls}>
-                <Link
-                    href={href}
-                    id={id}
-                    className={linkCls}
-                    aria-current={active ? "page" : undefined}
-                >
+                <Link href={href} id={id} className={linkCls}>
                     <Icon className={iconCls} />
                     <br />
                     <span className="fs-6">{label}</span>
@@ -58,7 +75,7 @@ export default function KambazNavigation() {
     return (
         <ListGroup
             id="wd-kambaz-navigation"
-            className="rounded-0 position-fixed bottom-0 top-0 d-none d-md-block bg-black z-2"
+            className="rounded-0 position-fixed bottom-0 top-0 bg-black z-2"
             style={{ width: 115 }}
         >
             {/* NEU logo */}
@@ -78,7 +95,7 @@ export default function KambazNavigation() {
                 id="wd-account-link"
                 label="Account"
                 Icon={BsPersonCircle}
-                whiteIconWhenIdle
+                variant="account"
             />
             <br />
             <Item
@@ -86,6 +103,7 @@ export default function KambazNavigation() {
                 id="wd-dashboard-link"
                 label="Dashboard"
                 Icon={AiOutlineDashboard}
+                variant="dashboard"
             />
             <br />
             <Item
@@ -93,6 +111,7 @@ export default function KambazNavigation() {
                 id="wd-course-link"
                 label="Courses"
                 Icon={LiaBookSolid}
+                variant="default"
             />
             <br />
             <Item
@@ -100,11 +119,24 @@ export default function KambazNavigation() {
                 id="wd-calendar-link"
                 label="Calendar"
                 Icon={BsCalendar3}
+                variant="default"
             />
             <br />
-            <Item href="/Inbox" id="wd-inbox-link" label="Inbox" Icon={BsFillInboxFill} />
+            <Item
+                href="/Inbox"
+                id="wd-inbox-link"
+                label="Inbox"
+                Icon={BsFillInboxFill}
+                variant="default"
+            />
             <br />
-            <Item href="/Labs" id="wd-labs-link" label="Labs" Icon={FaFlask} />
+            <Item
+                href="/Labs"
+                id="wd-labs-link"
+                label="Labs"
+                Icon={FaFlask}
+                variant="default"
+            />
         </ListGroup>
     );
 }
