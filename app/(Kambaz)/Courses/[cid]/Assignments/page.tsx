@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { Button, Form, InputGroup, Badge } from "react-bootstrap";
 import { FiSearch } from "react-icons/fi";
 import { BsGripVertical } from "react-icons/bs";
@@ -8,7 +9,23 @@ import { IoEllipsisVertical } from "react-icons/io5";
 import { FaPlus, FaCaretDown } from "react-icons/fa6";
 import GreenCheckmark from "../Modules/GreenCheckmark";
 
+
+import assignmentsData from "../../../Database/assignments.json";
+
+type Assignment = {
+    _id: string;
+    course: string;
+    title: string;
+    points: number;
+    due: string;           
+    availableFrom?: string;
+    description?: string;
+};
+
 export default function Assignments() {
+    const { cid } = useParams() as { cid: string };
+    const list = (assignmentsData as Assignment[]).filter(a => a.course === cid);
+
     return (
         <div id="wd-assignments">
             {/* Top: search (left) + buttons (right) */}
@@ -52,80 +69,35 @@ export default function Assignments() {
                 {/* List with green left border */}
                 <div className="border-start border-4 border-success bg-white">
                     <ul id="wd-assignment-list" className="list-unstyled m-0">
-                        {/* A1 */}
-                        <li className="wd-assignment-list-item p-3 border-bottom">
-                            <div className="d-flex align-items-start">
-                                <BsGripVertical className="wd-grip me-2" />
-                                <div className="flex-grow-1">
-                                    <Link
-                                        href="/Courses/1234/Assignments/123"
-                                        className="wd-assignment-link fw-semibold text-decoration-none text-dark"
-                                    >
-                                        A1 - ENV + HTML
-                                    </Link>
-                                    <div className="text-muted small mt-1">
-                                        <span className="text-danger fw-semibold">Multiple Modules</span>
-                                        &nbsp;|&nbsp; Not available until May 6 at 12:00am
-                                        &nbsp;|&nbsp; <strong>Due</strong> May 13 at 11:59pm
-                                        &nbsp;|&nbsp; 100 pts
-                                    </div>
-                                </div>
-                                <div className="ms-2 d-inline-flex align-items-center gap-2">
-                                    <GreenCheckmark />
-                                    <IoEllipsisVertical className="fs-5" />
-                                </div>
-                            </div>
-                        </li>
+                        {list.length === 0 && (
+                            <li className="p-3 text-muted">No assignments for this course yet.</li>
+                        )}
 
-                        {/* A2 */}
-                        <li className="wd-assignment-list-item p-3 border-bottom">
-                            <div className="d-flex align-items-start">
-                                <BsGripVertical className="wd-grip me-2" />
-                                <div className="flex-grow-1">
-                                    <Link
-                                        href="/Courses/1234/Assignments/234"
-                                        className="wd-assignment-link fw-semibold text-decoration-none text-dark"
-                                    >
-                                        A2 - CSS + BOOTSTRAP
-                                    </Link>
-                                    <div className="text-muted small mt-1">
-                                        <span className="text-danger fw-semibold">Multiple Modules</span>
-                                        &nbsp;|&nbsp; Not available until May 13 at 12:00am
-                                        &nbsp;|&nbsp; <strong>Due</strong> May 20 at 11:59pm
-                                        &nbsp;|&nbsp; 100 pts
+                        {list.map((a) => (
+                            <li key={a._id} className="wd-assignment-list-item p-3 border-bottom">
+                                <div className="d-flex align-items-start">
+                                    <BsGripVertical className="wd-grip me-2" />
+                                    <div className="flex-grow-1">
+                                        <Link
+                                            href={`/Courses/${cid}/Assignments/${a._id}`}
+                                            className="wd-assignment-link fw-semibold text-decoration-none text-dark"
+                                        >
+                                            {a.title}
+                                        </Link>
+                                        <div className="text-muted small mt-1">
+                                            <span className="text-danger fw-semibold">Multiple Modules</span>
+                                            &nbsp;|&nbsp; {a.availableFrom ? `Not available until ${new Date(a.availableFrom).toLocaleString()}` : "Available now"}
+                                            &nbsp;|&nbsp; <strong>Due</strong> {new Date(a.due).toLocaleString()}
+                                            &nbsp;|&nbsp; {a.points} pts
+                                        </div>
+                                    </div>
+                                    <div className="ms-2 d-inline-flex align-items-center gap-2">
+                                        <GreenCheckmark />
+                                        <IoEllipsisVertical className="fs-5" />
                                     </div>
                                 </div>
-                                <div className="ms-2 d-inline-flex align-items-center gap-2">
-                                    <GreenCheckmark />
-                                    <IoEllipsisVertical className="fs-5" />
-                                </div>
-                            </div>
-                        </li>
-
-                        {/* A3 */}
-                        <li className="wd-assignment-list-item p-3">
-                            <div className="d-flex align-items-start">
-                                <BsGripVertical className="wd-grip me-2" />
-                                <div className="flex-grow-1">
-                                    <Link
-                                        href="/Courses/1234/Assignments/345"
-                                        className="wd-assignment-link fw-semibold text-decoration-none text-dark"
-                                    >
-                                        A3 - JAVASCRIPT + REACT
-                                    </Link>
-                                    <div className="text-muted small mt-1">
-                                        <span className="text-danger fw-semibold">Multiple Modules</span>
-                                        &nbsp;|&nbsp; Not available until May 20 at 12:00am
-                                        &nbsp;|&nbsp; <strong>Due</strong> May 27 at 11:59pm
-                                        &nbsp;|&nbsp; 100 pts
-                                    </div>
-                                </div>
-                                <div className="ms-2 d-inline-flex align-items-center gap-2">
-                                    <GreenCheckmark />
-                                    <IoEllipsisVertical className="fs-5" />
-                                </div>
-                            </div>
-                        </li>
+                            </li>
+                        ))}
                     </ul>
                 </div>
             </div>

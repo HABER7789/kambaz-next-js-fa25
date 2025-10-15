@@ -1,25 +1,51 @@
+"use client";
 import { Nav, NavItem, NavLink } from "react-bootstrap";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
 export default function TOC() {
+    const pathname = usePathname();
+
     return (
-        <Nav variant="pills">
+        <Nav variant="pills" id="wd-toc">
             <NavItem>
-                <NavLink href="/Labs" as={Link}>Labs</NavLink>
+                <NavLink as={Link} href="/Labs" active={pathname === "/Labs"}>
+                    Labs
+                </NavLink>
             </NavItem>
+
             <NavItem>
-                <NavLink href="/Labs/Lab1" as={Link}>Lab 1</NavLink>
+                <NavLink as={Link} href="/Labs/Lab1" active={pathname?.includes("/Labs/Lab1")}>
+                    Lab 1
+                </NavLink>
             </NavItem>
+
             <NavItem>
-                <NavLink href="/Labs/Lab2" as={Link}>Lab 2</NavLink>
+                <NavLink as={Link} href="/Labs/Lab2" active={pathname?.includes("/Labs/Lab2")}>
+                    Lab 2
+                </NavLink>
             </NavItem>
+
             <NavItem>
-                <NavLink href="/Labs/Lab3" as={Link}>Lab 3</NavLink>
+                <NavLink as={Link} href="/Labs/Lab3" active={pathname?.includes("/Labs/Lab3")}>
+                    Lab 3
+                </NavLink>
             </NavItem>
+
             <NavItem>
-                <NavLink href="/" as={Link}>Kambaz</NavLink>
+                <NavLink as={Link} href="/" active={pathname === "/"}>
+                    Kambaz
+                </NavLink>
             </NavItem>
+
             <NavItem>
-                <NavLink href="https://github.com/haber7789">My GitHub</NavLink>
+                <NavLink
+                    href="https://github.com/haber7789"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    My GitHub
+                </NavLink>
             </NavItem>
         </Nav>
     );

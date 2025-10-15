@@ -1,0 +1,62 @@
+[
+    {
+        "_id": "u1",
+        "firstName": "Yuji",
+        "lastName": "Itadori",
+        "loginId": "001234561Y",
+        "section": "S101",
+        "role": "STUDENT",
+        "lastActivity": "2020-10-01",
+        "totalActivity": "10:21:32"
+    },
+    {
+        "_id": "u2",
+        "firstName": "Satoru",
+        "lastName": "Gojo",
+        "loginId": "001234562G",
+        "section": "S101",
+        "role": "TA",
+        "lastActivity": "2020-10-02",
+        "totalActivity": "12:05:17"
+    },
+    {
+        "_id": "u3",
+        "firstName": "Megumi",
+        "lastName": "Fushiguro",
+        "loginId": "001234563M",
+        "section": "S101",
+        "role": "STUDENT",
+        "lastActivity": "2020-10-05",
+        "totalActivity": "08:44:02"
+    },
+    {
+        "_id": "u4",
+        "firstName": "Nobara",
+        "lastName": "Kugisaki",
+        "loginId": "001234564N",
+        "section": "S101",
+        "role": "STUDENT",
+        "lastActivity": "2020-10-06",
+        "totalActivity": "07:12:40"
+    },
+    {
+        "_id": "u5",
+        "firstName": "Panda",
+        "lastName": "",
+        "loginId": "001234565P",
+        "section": "S101",
+        "role": "STUDENT",
+        "lastActivity": "2020-10-07",
+        "totalActivity": "05:33:11"
+    },
+    {
+        "_id": "u6",
+        "firstName": "Yuta",
+        "lastName": "Okkotsu",
+        "loginId": "001234566Y",
+        "section": "S101",
+        "role": "STUDENT",
+        "lastActivity": "2020-10-08",
+        "totalActivity": "09:27:03"
+    }
+]
