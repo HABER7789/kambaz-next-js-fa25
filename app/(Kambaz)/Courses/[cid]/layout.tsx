@@ -1,8 +1,12 @@
-import { ReactNode } from "react";
-import CourseNavigation from "./Navigation";
+"use client";
+
+import { ReactNode, useState } from "react";
+import { useSelector } from "react-redux";
+import { useParams } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa";
+import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import courses from "../../Database/courses.json";
+import type { RootState } from "../../store";
 
 type Course = {
     _id: string;
@@ -12,29 +16,33 @@ type Course = {
     img?: string;
 };
 
-export default async function CoursesLayout({
+export default function CoursesLayout({
     children,
-    params,
-}: Readonly<{
-    children: ReactNode;
-    params: Promise<{ cid: string }>
-}>) {
-    const { cid } = await params;
-    const courseList = courses as Course[];
-    const course = courseList.find((c) => c._id === cid);
+}: Readonly<{ children: ReactNode }>) {
+    const { cid } = useParams<{ cid: string }>();
+    const courses = useSelector(
+        (s: RootState) => s.coursesReducer.courses
+    ) as Course[];
+    const course = courses.find((c) => c._id === cid);
+    const [showNav, setShowNav] = useState(true);
 
     return (
         <div id="wd-courses">
             <h2 className="text-danger">
-                <FaAlignJustify className="me-4 fs-4 mb-1" />
+                <FaAlignJustify
+                    className="me-4 fs-4 mb-1"
+                    style={{ cursor: "pointer" }}
+                    onClick={() => setShowNav((v) => !v)}
+                />
                 <Breadcrumb courseName={course?.name} />
             </h2>
             <hr />
-
             <div className="d-flex">
-                <div className="d-none d-md-block">
-                    <CourseNavigation />
-                </div>
+                {showNav && (
+                    <div className="d-none d-md-block">
+                        <CourseNavigation />
+                    </div>
+                )}
                 <div className="flex-fill">{children}</div>
             </div>
         </div>

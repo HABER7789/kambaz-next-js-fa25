@@ -2,68 +2,268 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
-import assignmentsData from "../../../../Database/assignments.json";
-
-type Assignment = {
-    _id: string;
-    course: string;
-    title: string;
-    points: number;
-    due: string;
-    availableFrom?: string;
-    description?: string;
-};
+import { redirect } from "next/navigation";
+import { useDispatch, useSelector } from "react-redux";
+import { useEffect, useMemo, useState } from "react";
+import type { RootState } from "../../../../store";
+import { addAssignment, updateAssignment } from "../reducer";
 
 export default function AssignmentEditor() {
-
     const { cid, aid } = useParams() as { cid: string; aid: string };
-    const [assignees, setAssignees] = useState<string[]>(["Everyone"]);
+    const dispatch = useDispatch();
 
+    const currentUser = useSelector(
+        (s: RootState) => s.accountReducer.currentUser
+    ) as { role?: string } | null;
 
-    const a = (assignmentsData as Assignment[]).find(
-        (x) => x._id === aid && x.course === cid
+    const canEdit =
+        !!currentUser &&
+        (currentUser.role === "FACULTY" || currentUser.role === "TA");
+
+    const existing = useSelector((s: RootState) =>
+        s.assignmentsReducer.assignments.find(
+            (x) => x._id === aid && x.course === cid
+        )
     );
 
+    const isNew = aid === "New";
 
-    if (!a) {
+    // ✅ All hooks are declared BEFORE any conditional return
+    const [assignees, setAssignees] = useState<string[]>(["Everyone"]);
+    const handleAssigneesChange = (
+        e: React.ChangeEvent<HTMLSelectElement>
+    ) => setAssignees(Array.from(e.target.selectedOptions, (o) => o.value));
+
+    const [title, setTitle] = useState(existing?.title ?? "New Assignment");
+    const [description, setDescription] = useState(existing?.description ?? "");
+    const [points, setPoints] = useState<number>(existing?.points ?? 100);
+    const [due, setDue] = useState<string>(
+        (existing?.due ? existing.due : new Date().toISOString()).slice(0, 16)
+    );
+    const [availableFrom, setAvailableFrom] = useState<string>(
+        (existing?.availableFrom ?? "").slice(0, 16)
+    );
+    const disabled = useMemo(() => !canEdit, [canEdit]);
+
+    useEffect(() => {
+        if (isNew && !canEdit) redirect(`/Courses/${cid}/Assignments`);
+    }, [isNew, canEdit, cid]);
+
+    // ✅ Conditional return happens AFTER hooks
+    if (!isNew && !existing) {
         return <div className="text-muted">Assignment not found.</div>;
     }
 
-    const handleAssigneesChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
-        setAssignees(Array.from(e.target.selectedOptions, (o) => o.value));
+    const onSave = () => {
+        if (!canEdit) return;
+
+        const payload = {
+            course: cid,
+            title,
+            description,
+            points,
+            due: new Date(due).toISOString(),
+            availableFrom: availableFrom
+                ? new Date(availableFrom).toISOString()
+                : undefined,
+        };
+
+        if (isNew) {
+            dispatch(addAssignment(payload));
+        } else if (existing) {
+            dispatch(updateAssignment({ _id: existing._id, ...payload }));
+        }
+        redirect(`/Courses/${cid}/Assignments`);
+    };
 
     return (
-        <div id="wd-assignments-editor" className="p-3" style={{ maxWidth: 720, margin: "0 auto" }}>
+        <div
+            id="wd-assignments-editor"
+            className="p-3"
+            style={{ maxWidth: 720, margin: "0 auto" }}
+        >
             {/* Assignment Name */}
             <div className="row mb-3 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label htmlFor="wd-name" className="col-form-label">Assignment Name</label>
+                    <label htmlFor="wd-name" className="col-form-label">
+                        Assignment Name
+                    </label>
                 </div>
                 <div className="col-sm-9">
-                    <input id="wd-name" className="form-control" defaultValue={a.title} />
+                    <input
+                        id="wd-name"
+                        className="form-control"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        disabled={disabled}
+                    />
                 </div>
             </div>
 
             {/* Description */}
             <div className="row mb-4 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label className="col-form-label">Description</label>
+                    <label htmlFor="wd-description" className="col-form-label">
+                        Description
+                    </label>
                 </div>
                 <div className="col-sm-9">
-                    <div className="form-control" style={{ minHeight: 160 }}>
-                        <p className="mb-2">{a.description ?? "Describe the assignment here."}</p>
-                    </div>
+                    <textarea
+                        id="wd-description"
+                        className="form-control"
+                        rows={6}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        disabled={disabled}
+                    />
                 </div>
             </div>
 
             {/* Points */}
             <div className="row mb-3 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label htmlFor="wd-points" className="col-form-label">Points</label>
+                    <label htmlFor="wd-points" className="col-form-label">
+                        Points
+                    </label>
                 </div>
                 <div className="col-sm-9">
-                    <input id="wd-points" type="number" className="form-control" defaultValue={a.points} />
+                    <input
+                        id="wd-points"
+                        type="number"
+                        className="form-control"
+                        value={points}
+                        onChange={(e) =>
+                            setPoints(parseInt(e.target.value || "0", 10))
+                        }
+                        disabled={disabled}
+                    />
+                </div>
+            </div>
+
+            {/* Assignment Group */}
+            <div className="row mb-3 align-items-start">
+                <div className="col-sm-3 text-sm-end">
+                    <label htmlFor="wd-assignment-group" className="col-form-label">
+                        Assignment Group
+                    </label>
+                </div>
+                <div className="col-sm-9">
+                    <select
+                        id="wd-assignment-group"
+                        className="form-select"
+                        defaultValue="ASSIGNMENTS"
+                        disabled={disabled}
+                    >
+                        <option value="ASSIGNMENTS">ASSIGNMENTS</option>
+                        <option value="QUIZZES">QUIZZES</option>
+                        <option value="EXAMS">EXAMS</option>
+                    </select>
+                </div>
+            </div>
+
+            {/* Display Grade as */}
+            <div className="row mb-3 align-items-start">
+                <div className="col-sm-3 text-sm-end">
+                    <label htmlFor="wd-display-grade" className="col-form-label">
+                        Display Grade as
+                    </label>
+                </div>
+                <div className="col-sm-9">
+                    <select
+                        id="wd-display-grade"
+                        className="form-select"
+                        defaultValue="Percentage"
+                        disabled={disabled}
+                    >
+                        <option>Percentage</option>
+                        <option>Points</option>
+                        <option>Complete/Incomplete</option>
+                        <option>Letter Grade</option>
+                    </select>
+                </div>
+            </div>
+
+            {/* Submission Type + Online Entry Options */}
+            <div className="row mb-3 align-items-start">
+                <div className="col-sm-3 text-sm-end">
+                    <label htmlFor="wd-submission-type" className="col-form-label">
+                        Submission Type
+                    </label>
+                </div>
+                <div className="col-sm-9">
+                    <div className="border rounded p-3">
+                        <select
+                            id="wd-submission-type"
+                            className="form-select mb-3"
+                            defaultValue="Online"
+                            disabled={disabled}
+                        >
+                            <option>Online</option>
+                            <option>On Paper</option>
+                            <option>No Submission</option>
+                        </select>
+
+                        <div className="fw-semibold mb-2">Online Entry Options</div>
+                        <div className="form-check">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="wd-entry-text"
+                                disabled={disabled}
+                            />
+                            <label className="form-check-label" htmlFor="wd-entry-text">
+                                Text Entry
+                            </label>
+                        </div>
+                        <div className="form-check">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="wd-entry-url"
+                                defaultChecked
+                                disabled={disabled}
+                            />
+                            <label className="form-check-label" htmlFor="wd-entry-url">
+                                Website URL
+                            </label>
+                        </div>
+                        <div className="form-check">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="wd-entry-media"
+                                disabled={disabled}
+                            />
+                            <label className="form-check-label" htmlFor="wd-entry-media">
+                                Media Recordings
+                            </label>
+                        </div>
+                        <div className="form-check">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="wd-entry-annotation"
+                                disabled={disabled}
+                            />
+                            <label
+                                className="form-check-label"
+                                htmlFor="wd-entry-annotation"
+                            >
+                                Student Annotation
+                            </label>
+                        </div>
+                        <div className="form-check">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="wd-entry-files"
+                                disabled={disabled}
+                            />
+                            <label className="form-check-label" htmlFor="wd-entry-files">
+                                File Uploads
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -75,13 +275,16 @@ export default function AssignmentEditor() {
                 <div className="col-sm-9">
                     <div className="border rounded p-3">
                         <div className="mb-3">
-                            <label htmlFor="wd-assign-to" className="form-label">Assign to</label>
+                            <label htmlFor="wd-assign-to" className="form-label">
+                                Assign to
+                            </label>
                             <select
                                 id="wd-assign-to"
                                 className="form-select"
                                 multiple
                                 value={assignees}
                                 onChange={handleAssigneesChange}
+                                disabled={disabled}
                             >
                                 <option value="Everyone">Everyone</option>
                                 <option value="Section A">Section A</option>
@@ -90,48 +293,72 @@ export default function AssignmentEditor() {
                             </select>
                             <div className="mt-2">
                                 {assignees.map((x) => (
-                                    <span key={x} className="badge bg-light text-dark me-2">{x}</span>
+                                    <span key={x} className="badge bg-light text-dark me-2">
+                                        {x}
+                                    </span>
                                 ))}
                             </div>
                         </div>
 
                         <div className="row g-3">
                             <div className="col-md-6">
-                                <label htmlFor="wd-due-dt" className="form-label">Due</label>
+                                <label htmlFor="wd-due-dt" className="form-label">
+                                    Due
+                                </label>
                                 <input
                                     id="wd-due-dt"
                                     type="datetime-local"
                                     className="form-control"
-                                    defaultValue={a.due.slice(0, 16)}
+                                    value={due}
+                                    onChange={(e) => setDue(e.target.value)}
+                                    disabled={disabled}
                                 />
                             </div>
                             <div className="col-md-6">
                                 <div className="row">
                                     <div className="col-6">
-                                        <label htmlFor="wd-available-from" className="form-label">Available from</label>
+                                        <label htmlFor="wd-available-from" className="form-label">
+                                            Available from
+                                        </label>
                                         <input
                                             id="wd-available-from"
                                             type="datetime-local"
                                             className="form-control"
-                                            defaultValue={a.availableFrom?.slice(0, 16)}
+                                            value={availableFrom}
+                                            onChange={(e) => setAvailableFrom(e.target.value)}
+                                            disabled={disabled}
                                         />
                                     </div>
                                     <div className="col-6">
-                                        <label htmlFor="wd-available-until" className="form-label">Until</label>
-                                        <input id="wd-available-until" type="datetime-local" className="form-control" />
+                                        <label htmlFor="wd-available-until" className="form-label">
+                                            Until
+                                        </label>
+                                        <input
+                                            id="wd-available-until"
+                                            type="datetime-local"
+                                            className="form-control"
+                                            disabled
+                                        />
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    </div>{/* /card */}
+                    </div>
+                    {/* /card */}
                 </div>
             </div>
 
             {/* Actions */}
             <div className="row mt-4">
                 <div className="col-sm-9 offset-sm-3 d-flex gap-2">
-                    <Link href={`/Courses/${cid}/Assignments`} className="btn btn-light">Cancel</Link>
-                    <Link href={`/Courses/${cid}/Assignments`} className="btn btn-danger">Save</Link>
+                    <Link href={`/Courses/${cid}/Assignments`} className="btn btn-light">
+                        Cancel
+                    </Link>
+                    {canEdit && (
+                        <button onClick={onSave} className="btn btn-danger">
+                            Save
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

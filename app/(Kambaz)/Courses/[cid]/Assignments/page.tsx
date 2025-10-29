@@ -2,33 +2,42 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useDispatch, useSelector } from "react-redux";
 import { Button, Form, InputGroup, Badge } from "react-bootstrap";
 import { FiSearch } from "react-icons/fi";
 import { BsGripVertical } from "react-icons/bs";
 import { IoEllipsisVertical } from "react-icons/io5";
 import { FaPlus, FaCaretDown } from "react-icons/fa6";
+import { FaTrash } from "react-icons/fa";
 import GreenCheckmark from "../Modules/GreenCheckmark";
-
-
-import assignmentsData from "../../../Database/assignments.json";
-
-type Assignment = {
-    _id: string;
-    course: string;
-    title: string;
-    points: number;
-    due: string;           
-    availableFrom?: string;
-    description?: string;
-};
+import type { RootState } from "../../../store";
+import { deleteAssignment } from "./reducer";
 
 export default function Assignments() {
     const { cid } = useParams() as { cid: string };
-    const list = (assignmentsData as Assignment[]).filter(a => a.course === cid);
+    const dispatch = useDispatch();
+
+    const currentUser = useSelector(
+        (s: RootState) => s.accountReducer.currentUser
+    ) as { role?: string } | null;
+
+    const canEdit =
+        !!currentUser &&
+        (currentUser.role === "FACULTY" || currentUser.role === "TA");
+
+    const list = useSelector((s: RootState) =>
+        s.assignmentsReducer.assignments.filter((a) => a.course === cid)
+    );
+
+    const onDelete = (id: string) => {
+        if (!canEdit) return;
+        if (typeof window !== "undefined" && window.confirm("Delete this assignment?")) {
+            dispatch(deleteAssignment(id));
+        }
+    };
 
     return (
         <div id="wd-assignments">
-            {/* Top: search (left) + buttons (right) */}
             <div className="d-flex align-items-center justify-content-between mb-3">
                 <div className="flex-grow-1" style={{ maxWidth: 420 }}>
                     <InputGroup>
@@ -39,18 +48,24 @@ export default function Assignments() {
                     </InputGroup>
                 </div>
                 <div className="ms-3">
-                    <Button id="wd-add-assignment-group" variant="secondary" className="me-2">
-                        <FaPlus className="me-1" /> Group
-                    </Button>
-                    <Button id="wd-add-assignment" variant="danger">
-                        <FaPlus className="me-1" /> Assignment
-                    </Button>
+                    {canEdit && (
+                        <>
+                            <Button id="wd-add-assignment-group" variant="secondary" className="me-2">
+                                <FaPlus className="me-1" /> Group
+                            </Button>
+                            <Link
+                                id="wd-add-assignment"
+                                href={`/Courses/${cid}/Assignments/New`}
+                                className="btn btn-danger"
+                            >
+                                <FaPlus className="me-1" /> Assignment
+                            </Link>
+                        </>
+                    )}
                 </div>
             </div>
 
-            {/* Group “card” */}
             <div className="border rounded mb-3">
-                {/* Header bar */}
                 <div className="bg-secondary px-3 py-2 d-flex align-items-center border-bottom">
                     <BsGripVertical className="wd-grip me-2" />
                     <FaCaretDown className="me-2 fs-5 text-dark" />
@@ -60,13 +75,14 @@ export default function Assignments() {
                     <Badge bg="light" text="dark" className="me-2 border">
                         40% of Total
                     </Badge>
-                    <Button size="sm" variant="light" className="border me-1">
-                        <FaPlus />
-                    </Button>
+                    {canEdit && (
+                        <Button size="sm" variant="light" className="border me-1">
+                            <FaPlus />
+                        </Button>
+                    )}
                     <IoEllipsisVertical className="fs-5 text-secondary" />
                 </div>
 
-                {/* List with green left border */}
                 <div className="border-start border-4 border-success bg-white">
                     <ul id="wd-assignment-list" className="list-unstyled m-0">
                         {list.length === 0 && (
@@ -86,13 +102,24 @@ export default function Assignments() {
                                         </Link>
                                         <div className="text-muted small mt-1">
                                             <span className="text-danger fw-semibold">Multiple Modules</span>
-                                            &nbsp;|&nbsp; {a.availableFrom ? `Not available until ${new Date(a.availableFrom).toLocaleString()}` : "Available now"}
-                                            &nbsp;|&nbsp; <strong>Due</strong> {new Date(a.due).toLocaleString()}
+                                            &nbsp;|&nbsp;{" "}
+                                            {a.availableFrom
+                                                ? `Not available until ${new Date(a.availableFrom).toLocaleString()}`
+                                                : "Available now"}
+                                            &nbsp;|&nbsp; <strong>Due</strong>{" "}
+                                            {new Date(a.due).toLocaleString()}
                                             &nbsp;|&nbsp; {a.points} pts
                                         </div>
                                     </div>
                                     <div className="ms-2 d-inline-flex align-items-center gap-2">
                                         <GreenCheckmark />
+                                        {canEdit && (
+                                            <FaTrash
+                                                className="text-danger"
+                                                onClick={() => onDelete(a._id)}
+                                                title="Delete"
+                                            />
+                                        )}
                                         <IoEllipsisVertical className="fs-5" />
                                     </div>
                                 </div>
