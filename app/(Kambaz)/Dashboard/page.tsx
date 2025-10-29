@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Row, Col, Card, Button, FormControl } from "react-bootstrap";
+import { Row, Col, Card, Button, FormControl, ButtonGroup } from "react-bootstrap";
 import { addNewCourse, deleteCourse, updateCourse } from "../Courses/reducer";
 import { useAppDispatch, useAppSelector } from "../hooks";
-import enrollments from "../Database/enrollments.json";
+import { toggle, rehydrate } from "../Enrollments/reducer";
 
 type Course = {
     _id: string;
@@ -16,52 +16,87 @@ type Course = {
     img: string;
 };
 
-type Enrollment = { _id: string; user: string; course: string };
-type User = { _id: string; role?: "STUDENT" | "FACULTY" | "TA" };
+type User = { _id: string; role?: "STUDENT" | "FACULTY" | "TA" } | null;
 
 const NEW_COURSE_TEMPLATE: Course = {
     _id: "0",
     number: "New Number",
     name: "New Course",
     description: "New Description",
-    img: "/images/reactjs.jpg",
+    img: "/images/react.png",
 };
 
 export default function Dashboard() {
     const dispatch = useAppDispatch();
     const list = useAppSelector((s) => s.coursesReducer.courses) as Course[];
-    const currentUser = useAppSelector((s) => s.accountReducer.currentUser) as User | null;
+    const currentUser = useAppSelector((s) => s.accountReducer.currentUser) as User;
+    const enrollState = useAppSelector((s) => s.enrollmentsReducer);
 
     const isStaff = !!currentUser && (currentUser.role === "FACULTY" || currentUser.role === "TA");
+
+    // Local UI toggle required by the lab ("Enrollments" button)
+    const [showOnlyMyEnrollments, setShowOnlyMyEnrollments] = useState<boolean>(true);
+
+    // Persist enrollments
+    useEffect(() => {
+        // load once
+        const raw = localStorage.getItem("enrollments");
+        if (raw) {
+            try {
+                dispatch(rehydrate(JSON.parse(raw)));
+            } catch {
+                /* ignore bad data */
+            }
+        }
+    }, [dispatch]);
+
+    useEffect(() => {
+        localStorage.setItem("enrollments", JSON.stringify(enrollState));
+    }, [enrollState]);
 
     const [course, setCourse] = useState<Course>({ ...NEW_COURSE_TEMPLATE });
 
     const onAdd = () => {
-        const { number, name, description, img } = course; // _id assigned in reducer
+        const { number, name, description, img } = course;
         dispatch(addNewCourse({ number, name, description, img }));
         setCourse({ ...NEW_COURSE_TEMPLATE });
     };
 
-    const onUpdate = () => {
-        dispatch(updateCourse(course));
-    };
+    const onUpdate = () => dispatch(updateCourse(course));
+    const onDelete = (courseId: string) => dispatch(deleteCourse(courseId));
 
-    const onDelete = (courseId: string) => {
-        dispatch(deleteCourse(courseId));
-    };
+    // Compute visible courses per lab requirements:
+    // Staff: all courses, and the button can toggle to show all vs only “my enrollments” (mostly N/A for staff).
+    // Non-staff: toggle between ALL courses and only enrolled ones.
+    const visible = useMemo(() => {
+        if (!currentUser) return list; // guests see all
+        if (!showOnlyMyEnrollments) return list; // show all
+        // show only courses this user is enrolled in
+        return list.filter((c) =>
+            enrollState.items.some((e) => e.user === currentUser._id && e.course === c._id)
+        );
+    }, [list, enrollState.items, currentUser, showOnlyMyEnrollments]);
 
-    
-    const visible = isStaff
-        ? list
-        : currentUser
-            ? list.filter((c) =>
-                (enrollments as Enrollment[]).some((e) => e.user === currentUser._id && e.course === c._id)
-            )
-            : list;
+    const isEnrolled = (courseId: string) =>
+        !!currentUser &&
+        enrollState.items.some((e) => e.user === currentUser._id && e.course === courseId);
 
     return (
         <div id="wd-dashboard">
-            <h1 id="wd-dashboard-title">Dashboard</h1>
+            <div className="d-flex align-items-center justify-content-between">
+                <h1 id="wd-dashboard-title" className="mb-0">Dashboard</h1>
+
+                {/* Blue Enrollments toggle button (lab requirement) */}
+                {currentUser && (
+                    <Button
+                        variant="primary"
+                        onClick={() => setShowOnlyMyEnrollments((v) => !v)}
+                        id="wd-enrollments-toggle"
+                    >
+                        {showOnlyMyEnrollments ? "Show All Courses" : "Enrollments"}
+                    </Button>
+                )}
+            </div>
             <hr />
 
             {isStaff && (
@@ -69,21 +104,22 @@ export default function Dashboard() {
                     <h5 className="d-flex align-items-center justify-content-between">
                         <span>New Course</span>
                         <span>
-                            <Button
-                                id="wd-update-course-click"
-                                variant="warning"
-                                className="me-2"
-                                onClick={onUpdate}
-                            >
-                                Update
-                            </Button>
-                            <Button
-                                id="wd-add-new-course-click"
-                                variant="primary"
-                                onClick={onAdd}
-                            >
-                                Add
-                            </Button>
+                            <ButtonGroup className="gap-2">
+                                <Button
+                                    id="wd-update-course-click"
+                                    variant="warning"
+                                    onClick={onUpdate}
+                                >
+                                    Update
+                                </Button>
+                                <Button
+                                    id="wd-add-new-course-click"
+                                    variant="primary"
+                                    onClick={onAdd}
+                                >
+                                    Add
+                                </Button>
+                            </ButtonGroup>
                         </span>
                     </h5>
 
@@ -112,69 +148,90 @@ export default function Dashboard() {
             <hr />
 
             <Row className="g-4" xs={1} md={5}>
-                {visible.map((c) => (
-                    <Col key={c._id} className="wd-dashboard-course" style={{ width: 300 }}>
-                        <Link
-                            href={`/Courses/${c._id}/Home`}
-                            className="wd-dashboard-course-link text-decoration-none text-dark"
-                        >
-                            <Card className="h-100">
-                                {c.img ? (
-                                    <Image
-                                        src={c.img}
-                                        alt={c.number ? `${c.number} ${c.name}` : c.name}
-                                        width={600}
-                                        height={320}
-                                        style={{ width: "100%", height: 160, objectFit: "cover" }}
-                                    />
-                                ) : (
-                                    <div style={{ height: 160, background: "#c7d5e0" }} />
-                                )}
+                {visible.map((c) => {
+                    const enrolled = isEnrolled(c._id);
+                    return (
+                        <Col key={c._id} className="wd-dashboard-course" style={{ width: 300 }}>
+                            <Link
+                                href={`/Courses/${c._id}/Home`}
+                                className="wd-dashboard-course-link text-decoration-none text-dark"
+                                onClick={(e) => {
+                                    // Optional: block navigation if not enrolled and not staff
+                                    if (currentUser && !isStaff && !enrolled) {
+                                        e.preventDefault();
+                                    }
+                                }}
+                            >
+                                <Card className="h-100">
+                                    {c.img ? (
+                                        <Image
+                                            src={c.img}
+                                            alt={c.number ? `${c.number} ${c.name}` : c.name}
+                                            width={600}
+                                            height={320}
+                                            style={{ width: "100%", height: 160, objectFit: "cover" }}
+                                        />
+                                    ) : (
+                                        <div style={{ height: 160, background: "#c7d5e0" }} />
+                                    )}
 
-                                <Card.Body>
-                                    <Card.Title className="wd-dashboard-course-title text-nowrap overflow-hidden">
-                                        {c.name}
-                                    </Card.Title>
-                                    <Card.Text
-                                        className="wd-dashboard-course-description overflow-hidden"
-                                        style={{ height: 100 }}
-                                    >
-                                        {c.description}
-                                    </Card.Text>
+                                    <Card.Body>
+                                        <Card.Title className="wd-dashboard-course-title text-nowrap overflow-hidden">
+                                            {c.name}
+                                        </Card.Title>
+                                        <Card.Text
+                                            className="wd-dashboard-course-description overflow-hidden"
+                                            style={{ height: 100 }}
+                                        >
+                                            {c.description}
+                                        </Card.Text>
 
-                                    <div className="d-flex justify-content-between">
-                                        <Button variant="primary">Go</Button>
+                                        <div className="d-flex justify-content-between align-items-center">
+                                            <Button variant="primary">Go</Button>
 
-                                        {isStaff && (
-                                            <div className="d-flex gap-2">
+                                            {/* Staff: Edit/Delete; Non-staff: Enroll/Unenroll */}
+                                            {isStaff ? (
+                                                <ButtonGroup className="gap-2">
+                                                    <Button
+                                                        id="wd-edit-course-click"
+                                                        variant="warning"
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            setCourse(c);
+                                                        }}
+                                                    >
+                                                        Edit
+                                                    </Button>
+                                                    <Button
+                                                        id="wd-delete-course-click"
+                                                        variant="danger"
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            onDelete(c._id);
+                                                        }}
+                                                    >
+                                                        Delete
+                                                    </Button>
+                                                </ButtonGroup>
+                                            ) : currentUser ? (
                                                 <Button
-                                                    id="wd-edit-course-click"
-                                                    variant="warning"
+                                                    id={enrolled ? "wd-unenroll-click" : "wd-enroll-click"}
+                                                    variant={enrolled ? "danger" : "success"}
                                                     onClick={(e) => {
                                                         e.preventDefault();
-                                                        setCourse(c);
+                                                        dispatch(toggle({ user: currentUser._id, course: c._id }));
                                                     }}
                                                 >
-                                                    Edit
+                                                    {enrolled ? "Unenroll" : "Enroll"}
                                                 </Button>
-                                                <Button
-                                                    id="wd-delete-course-click"
-                                                    variant="danger"
-                                                    onClick={(e) => {
-                                                        e.preventDefault();
-                                                        onDelete(c._id);
-                                                    }}
-                                                >
-                                                    Delete
-                                                </Button>
-                                            </div>
-                                        )}
-                                    </div>
-                                </Card.Body>
-                            </Card>
-                        </Link>
-                    </Col>
-                ))}
+                                            ) : null}
+                                        </div>
+                                    </Card.Body>
+                                </Card>
+                            </Link>
+                        </Col>
+                    );
+                })}
             </Row>
         </div>
     );
