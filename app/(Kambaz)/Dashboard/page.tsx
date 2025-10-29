@@ -17,6 +17,7 @@ type Course = {
 };
 
 type Enrollment = { _id: string; user: string; course: string };
+type User = { _id: string; role?: "STUDENT" | "FACULTY" | "TA" };
 
 const NEW_COURSE_TEMPLATE: Course = {
     _id: "0",
@@ -29,14 +30,14 @@ const NEW_COURSE_TEMPLATE: Course = {
 export default function Dashboard() {
     const dispatch = useAppDispatch();
     const list = useAppSelector((s) => s.coursesReducer.courses) as Course[];
-    const currentUser = useAppSelector((s) => s.accountReducer.currentUser) as
-        | { _id: string }
-        | null;
+    const currentUser = useAppSelector((s) => s.accountReducer.currentUser) as User | null;
+
+    const isStaff = !!currentUser && (currentUser.role === "FACULTY" || currentUser.role === "TA");
 
     const [course, setCourse] = useState<Course>({ ...NEW_COURSE_TEMPLATE });
 
     const onAdd = () => {
-        const { number, name, description, img } = course;
+        const { number, name, description, img } = course; // _id assigned in reducer
         dispatch(addNewCourse({ number, name, description, img }));
         setCourse({ ...NEW_COURSE_TEMPLATE });
     };
@@ -49,12 +50,12 @@ export default function Dashboard() {
         dispatch(deleteCourse(courseId));
     };
 
-    const visible =
-        currentUser
+    
+    const visible = isStaff
+        ? list
+        : currentUser
             ? list.filter((c) =>
-                (enrollments as Enrollment[]).some(
-                    (e) => e.user === currentUser._id && e.course === c._id
-                )
+                (enrollments as Enrollment[]).some((e) => e.user === currentUser._id && e.course === c._id)
             )
             : list;
 
@@ -63,45 +64,49 @@ export default function Dashboard() {
             <h1 id="wd-dashboard-title">Dashboard</h1>
             <hr />
 
-            <h5 className="d-flex align-items-center justify-content-between">
-                <span>New Course</span>
-                <span>
-                    <Button
-                        id="wd-update-course-click"
-                        variant="warning"
-                        className="me-2"
-                        onClick={onUpdate}
-                    >
-                        Update
-                    </Button>
-                    <Button
-                        id="wd-add-new-course-click"
-                        variant="primary"
-                        onClick={onAdd}
-                    >
-                        Add
-                    </Button>
-                </span>
-            </h5>
+            {isStaff && (
+                <>
+                    <h5 className="d-flex align-items-center justify-content-between">
+                        <span>New Course</span>
+                        <span>
+                            <Button
+                                id="wd-update-course-click"
+                                variant="warning"
+                                className="me-2"
+                                onClick={onUpdate}
+                            >
+                                Update
+                            </Button>
+                            <Button
+                                id="wd-add-new-course-click"
+                                variant="primary"
+                                onClick={onAdd}
+                            >
+                                Add
+                            </Button>
+                        </span>
+                    </h5>
 
-            <FormControl
-                className="mb-2"
-                placeholder="Course title"
-                value={course.name}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                    setCourse({ ...course, name: e.target.value })
-                }
-            />
-            <FormControl
-                as="textarea"
-                rows={3}
-                className="mb-3"
-                placeholder="Course description"
-                value={course.description}
-                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                    setCourse({ ...course, description: e.target.value })
-                }
-            />
+                    <FormControl
+                        className="mb-2"
+                        placeholder="Course title"
+                        value={course.name}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                            setCourse({ ...course, name: e.target.value })
+                        }
+                    />
+                    <FormControl
+                        as="textarea"
+                        rows={3}
+                        className="mb-3"
+                        placeholder="Course description"
+                        value={course.description}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                            setCourse({ ...course, description: e.target.value })
+                        }
+                    />
+                </>
+            )}
 
             <h2 id="wd-dashboard-published">Published Courses ({visible.length})</h2>
             <hr />
@@ -140,28 +145,30 @@ export default function Dashboard() {
                                     <div className="d-flex justify-content-between">
                                         <Button variant="primary">Go</Button>
 
-                                        <div className="d-flex gap-2">
-                                            <Button
-                                                id="wd-edit-course-click"
-                                                variant="warning"
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    setCourse(c);
-                                                }}
-                                            >
-                                                Edit
-                                            </Button>
-                                            <Button
-                                                id="wd-delete-course-click"
-                                                variant="danger"
-                                                onClick={(e) => {
-                                                    e.preventDefault();
-                                                    onDelete(c._id);
-                                                }}
-                                            >
-                                                Delete
-                                            </Button>
-                                        </div>
+                                        {isStaff && (
+                                            <div className="d-flex gap-2">
+                                                <Button
+                                                    id="wd-edit-course-click"
+                                                    variant="warning"
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        setCourse(c);
+                                                    }}
+                                                >
+                                                    Edit
+                                                </Button>
+                                                <Button
+                                                    id="wd-delete-course-click"
+                                                    variant="danger"
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        onDelete(c._id);
+                                                    }}
+                                                >
+                                                    Delete
+                                                </Button>
+                                            </div>
+                                        )}
                                     </div>
                                 </Card.Body>
                             </Card>

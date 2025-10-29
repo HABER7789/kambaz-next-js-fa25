@@ -19,6 +19,8 @@ type Module = {
     editing?: boolean;
 };
 
+type User = { role?: "STUDENT" | "FACULTY" | "TA" } | null;
+
 export default function Modules() {
     const { cid } = useParams() as { cid: string };
 
@@ -26,20 +28,29 @@ export default function Modules() {
     const dispatch = useAppDispatch();
 
     const modules = useAppSelector((s) => s.modulesReducer.modules) as Module[];
+    const currentUser = useAppSelector((s) => s.accountReducer.currentUser) as User;
+
+    const isStaff = !!currentUser && (currentUser.role === "FACULTY" || currentUser.role === "TA");
 
     return (
         <div>
-            <ModulesControls
-                moduleName={moduleName}
-                setModuleName={setModuleName}
-                addModule={() => {
-                    dispatch(addModule({ name: moduleName, course: cid }));
-                    setModuleName("");
-                }}
-            />
+            {/* Add module controls ONLY for staff */}
+            {isStaff && (
+                <ModulesControls
+                    moduleName={moduleName}
+                    setModuleName={setModuleName}
+                    addModule={() => {
+                        if (!moduleName.trim()) return;
+                        dispatch(addModule({ name: moduleName.trim(), course: cid }));
+                        setModuleName("");
+                    }}
+                />
+            )}
+
             <br />
             <br />
             <br />
+
             <ListGroup className="rounded-0" id="wd-modules">
                 {modules
                     .filter((m: Module) => m.course === cid)
@@ -50,30 +61,37 @@ export default function Modules() {
                         >
                             <div className="wd-title p-3 ps-2 bg-secondary d-flex align-items-center">
                                 <BsGripVertical className="me-2 fs-3" />
+
                                 {!module.editing && (
                                     <span className="flex-grow-1">
                                         {mIdx + 1}. {module.name}
                                     </span>
                                 )}
+
                                 {module.editing && (
                                     <FormControl
                                         className="w-50 d-inline-block flex-grow-1"
                                         value={module.name}
+                                        disabled={!isStaff}
                                         onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                            dispatch(updateModule({ ...module, name: e.target.value }))
+                                            isStaff && dispatch(updateModule({ ...module, name: e.target.value }))
                                         }
                                         onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => {
-                                            if (e.key === "Enter") {
+                                            if (e.key === "Enter" && isStaff) {
                                                 dispatch(updateModule({ ...module, editing: false }));
                                             }
                                         }}
                                     />
                                 )}
-                                <ModuleControlButtons
-                                    moduleId={module._id}
-                                    deleteModule={(id) => dispatch(deleteModule(id))}
-                                    editModule={(id) => dispatch(editModule(id))}
-                                />
+
+                                {/* Edit/Delete buttons ONLY for staff */}
+                                {isStaff && (
+                                    <ModuleControlButtons
+                                        moduleId={module._id}
+                                        deleteModule={(id) => dispatch(deleteModule(id))}
+                                        editModule={(id) => dispatch(editModule(id))}
+                                    />
+                                )}
                             </div>
 
                             {module.lessons && module.lessons.length > 0 && (
@@ -87,7 +105,9 @@ export default function Modules() {
                                             <span className="flex-grow-1">
                                                 {mIdx + 1}.{lIdx + 1} {lesson.name}
                                             </span>
-                                            <LessonControlButtons />
+
+                                            {/* Lesson controls ONLY for staff (students see none) */}
+                                            {isStaff && <LessonControlButtons />}
                                         </ListGroupItem>
                                     ))}
                                 </ListGroup>
