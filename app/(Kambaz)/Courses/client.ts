@@ -1,13 +1,21 @@
 import axios from "axios";
 
-const axiosWithCredentials = axios.create({ withCredentials: true });
+// Same pattern as Account/client.ts
+const HTTP_SERVER =
+    process.env.NEXT_PUBLIC_HTTP_SERVER || "http://localhost:4000";
 
-const HTTP_SERVER = process.env.NEXT_PUBLIC_HTTP_SERVER!;
-const COURSES_API = `${HTTP_SERVER}/api/courses`;
-const USERS_API = `${HTTP_SERVER}/api/users`;
-const MODULES_API = `${HTTP_SERVER}/api/modules`;
-const ASSIGNMENTS_API = `${HTTP_SERVER}/api/assignments`;
-const ENROLLMENTS_API = `${HTTP_SERVER}/api/users/current/enrollments`;
+// Single axios instance that always talks to the Node server + sends cookies
+const axiosWithCredentials = axios.create({
+    baseURL: HTTP_SERVER,
+    withCredentials: true,
+});
+
+// Now use relative paths instead of repeating the full URL
+const COURSES_API = "/api/courses";
+const USERS_API = "/api/users";
+const MODULES_API = "/api/modules";
+const ASSIGNMENTS_API = "/api/assignments";
+const ENROLLMENTS_API = "/api/users/current/enrollments";
 
 export type CoursePayload = {
     _id?: string;
