@@ -1,81 +1,72 @@
 "use client";
 
-import Link from "next/link";
-import { redirect } from "next/navigation";
 import { useState } from "react";
-import { FormControl, Button } from "react-bootstrap";
-import { setCurrentUser } from "../reducer";
-import * as db from "../../Database";
+import { Alert, Button, FormControl, Spinner } from "react-bootstrap";
+import { useRouter } from "next/navigation";
 import { useAppDispatch } from "../../hooks";
+import { setCurrentUser } from "../reducer";
+import * as client from "../client";
 
-// credentials for the form
-interface Credentials {
-    username: string;
-    password: string;
-}
-
-// shape based on your users.json
-interface User {
-    _id: string;
-    username: string;
-    password: string;
-    firstName: string;
-    lastName: string;
-    loginId: string;
-    section: string;
-    role: "STUDENT" | "FACULTY" | "TA";
-    lastActivity: string;
-    totalActivity: string;
-    // add/remove fields if your reducer expects a different shape
-}
+type HttpErrorShape = {
+    response?: { data?: { message?: string } };
+};
 
 export default function Signin() {
-    const [credentials, setCredentials] = useState<Credentials>({
+    const [credentials, setCredentials] = useState({
         username: "",
         password: "",
     });
-
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const router = useRouter();
     const dispatch = useAppDispatch();
 
-    const signin = () => {
-        // find a matching user
-        const users = (db as { users: User[] }).users;
-        const user = users.find(
-            (u) =>
-                u.username === credentials.username &&
-                u.password === credentials.password
-        );
-
-        if (!user) return; // ignore invalid login
-
-        // Save user to Redux state
-        dispatch(setCurrentUser(user));
-
-        // Navigate to Dashboard
-        redirect("/Dashboard");
+    const doSignin = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+            const user = await client.signin(credentials);
+            dispatch(setCurrentUser(user));
+            router.push("/Dashboard");
+        } catch (err: unknown) {
+            const maybe = err as HttpErrorShape;
+            const message = maybe.response?.data?.message ?? "Unable to sign in";
+            setError(message);
+        } finally {
+            setBusy(false);
+        }
     };
 
     return (
         <div id="wd-signin-screen" className="p-3" style={{ maxWidth: 360 }}>
             <h3 className="mb-3">Sign In</h3>
 
+            {error && (
+                <Alert
+                    id="wd-signin-error"
+                    variant="danger"
+                    className="mb-3"
+                >
+                    {error}
+                </Alert>
+            )}
+
             <FormControl
                 className="mb-2"
                 placeholder="username"
                 id="wd-username"
                 value={credentials.username}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                onChange={(e) =>
                     setCredentials({ ...credentials, username: e.target.value })
                 }
             />
-
             <FormControl
                 className="mb-3"
                 placeholder="password"
                 type="password"
                 id="wd-password"
                 value={credentials.password}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                onChange={(e) =>
                     setCredentials({ ...credentials, password: e.target.value })
                 }
             />
@@ -83,15 +74,15 @@ export default function Signin() {
             <Button
                 id="wd-signin-btn"
                 className="w-100 mb-2"
-                onClick={signin}
-                variant="primary"
+                onClick={doSignin}
+                disabled={busy}
             >
-                Sign In
+                {busy ? <Spinner animation="border" size="sm" /> : "Sign In"}
             </Button>
 
-            <Link href="/Account/Signup" id="wd-signup-link">
+            <a href="/Account/Signup" id="wd-signup-link">
                 Sign Up
-            </Link>
+            </a>
         </div>
     );
 }

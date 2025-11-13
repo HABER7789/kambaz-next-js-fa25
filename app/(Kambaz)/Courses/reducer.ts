@@ -1,7 +1,5 @@
+// app/(Kambaz)/Courses/reducer.ts
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { courses as seedCourses } from "../Database";
-import { v4 as uuidv4 } from "uuid";
-
 
 export interface Course {
     _id: string;
@@ -15,22 +13,28 @@ interface CoursesState {
     courses: Course[];
 }
 
-type AddCoursePayload = Omit<Course, "_id">;   
+// When talking to the server, the server generates _id
+// and we just store whatever it sends us.
+type AddCoursePayload = Course;
 type UpdateCoursePayload = Course;
 
-
 const initialState: CoursesState = {
-    courses: seedCourses as Course[],
+    // IMPORTANT: start empty and let the server fill it
+    courses: [],
 };
-
 
 const coursesSlice = createSlice({
     name: "courses",
     initialState,
     reducers: {
+        // Replace the list with data from the server
+        setCourses: (state, { payload }: PayloadAction<Course[]>) => {
+            state.courses = payload;
+        },
+
+        // Add a single course (typically the one just created on server)
         addNewCourse: (state, { payload }: PayloadAction<AddCoursePayload>) => {
-            const newCourse: Course = { ...payload, _id: uuidv4() };
-            state.courses.push(newCourse);
+            state.courses.push(payload);
         },
 
         deleteCourse: (state, { payload: courseId }: PayloadAction<string>) => {
@@ -38,10 +42,14 @@ const coursesSlice = createSlice({
         },
 
         updateCourse: (state, { payload }: PayloadAction<UpdateCoursePayload>) => {
-            state.courses = state.courses.map((c) => (c._id === payload._id ? payload : c));
+            state.courses = state.courses.map((c) =>
+                c._id === payload._id ? payload : c
+            );
         },
     },
 });
 
-export const { addNewCourse, deleteCourse, updateCourse } = coursesSlice.actions;
+export const { setCourses, addNewCourse, deleteCourse, updateCourse } =
+    coursesSlice.actions;
+
 export default coursesSlice.reducer;

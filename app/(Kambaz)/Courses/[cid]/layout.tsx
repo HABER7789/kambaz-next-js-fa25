@@ -20,9 +20,11 @@ export default function CoursesLayout({
     children,
 }: Readonly<{ children: ReactNode }>) {
     const { cid } = useParams<{ cid: string }>();
+
     const courses = useSelector(
-        (s: RootState) => s.coursesReducer.courses
+        (s: RootState) => s.courses.courses
     ) as Course[];
+
     const course = courses.find((c) => c._id === cid);
     const [showNav, setShowNav] = useState(true);
 

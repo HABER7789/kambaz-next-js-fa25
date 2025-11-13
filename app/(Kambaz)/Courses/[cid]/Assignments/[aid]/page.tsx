@@ -1,19 +1,24 @@
+// app/(Kambaz)/Courses/[cid]/Assignments/[aid]/page.tsx
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { redirect } from "next/navigation";
+import { useParams, redirect } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { useEffect, useMemo, useState } from "react";
+
 import type { RootState } from "../../../../store";
-import { addAssignment, updateAssignment } from "../reducer";
+import {
+    addAssignment,
+    updateAssignment as updateAssignmentAction,
+} from "../reducer";
+import * as client from "../../../client";
 
 export default function AssignmentEditor() {
     const { cid, aid } = useParams() as { cid: string; aid: string };
     const dispatch = useDispatch();
 
     const currentUser = useSelector(
-        (s: RootState) => s.accountReducer.currentUser
+        (s: RootState) => s.account.currentUser
     ) as { role?: string } | null;
 
     const canEdit =
@@ -21,21 +26,22 @@ export default function AssignmentEditor() {
         (currentUser.role === "FACULTY" || currentUser.role === "TA");
 
     const existing = useSelector((s: RootState) =>
-        s.assignmentsReducer.assignments.find(
+        s.assignments.assignments.find(
             (x) => x._id === aid && x.course === cid
         )
     );
 
     const isNew = aid === "New";
 
-    // ✅ All hooks are declared BEFORE any conditional return
     const [assignees, setAssignees] = useState<string[]>(["Everyone"]);
     const handleAssigneesChange = (
         e: React.ChangeEvent<HTMLSelectElement>
     ) => setAssignees(Array.from(e.target.selectedOptions, (o) => o.value));
 
     const [title, setTitle] = useState(existing?.title ?? "New Assignment");
-    const [description, setDescription] = useState(existing?.description ?? "");
+    const [description, setDescription] = useState(
+        existing?.description ?? ""
+    );
     const [points, setPoints] = useState<number>(existing?.points ?? 100);
     const [due, setDue] = useState<string>(
         (existing?.due ? existing.due : new Date().toISOString()).slice(0, 16)
@@ -49,12 +55,11 @@ export default function AssignmentEditor() {
         if (isNew && !canEdit) redirect(`/Courses/${cid}/Assignments`);
     }, [isNew, canEdit, cid]);
 
-    // ✅ Conditional return happens AFTER hooks
     if (!isNew && !existing) {
         return <div className="text-muted">Assignment not found.</div>;
     }
 
-    const onSave = () => {
+    const onSave = async () => {
         if (!canEdit) return;
 
         const payload = {
@@ -69,10 +74,18 @@ export default function AssignmentEditor() {
         };
 
         if (isNew) {
-            dispatch(addAssignment(payload));
+            const created = await client.createAssignmentForCourse(
+                cid,
+                payload
+            );
+            dispatch(addAssignment(created));
         } else if (existing) {
-            dispatch(updateAssignment({ _id: existing._id, ...payload }));
+            const updatedToSend = { _id: existing._id, ...payload };
+            const updatedFromServer =
+                await client.updateAssignmentOnServer(updatedToSend);
+            dispatch(updateAssignmentAction(updatedFromServer));
         }
+
         redirect(`/Courses/${cid}/Assignments`);
     };
 
@@ -85,7 +98,10 @@ export default function AssignmentEditor() {
             {/* Assignment Name */}
             <div className="row mb-3 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label htmlFor="wd-name" className="col-form-label">
+                    <label
+                        htmlFor="wd-name"
+                        className="col-form-label"
+                    >
                         Assignment Name
                     </label>
                 </div>
@@ -103,7 +119,10 @@ export default function AssignmentEditor() {
             {/* Description */}
             <div className="row mb-4 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label htmlFor="wd-description" className="col-form-label">
+                    <label
+                        htmlFor="wd-description"
+                        className="col-form-label"
+                    >
                         Description
                     </label>
                 </div>
@@ -122,7 +141,10 @@ export default function AssignmentEditor() {
             {/* Points */}
             <div className="row mb-3 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label htmlFor="wd-points" className="col-form-label">
+                    <label
+                        htmlFor="wd-points"
+                        className="col-form-label"
+                    >
                         Points
                     </label>
                 </div>
@@ -143,7 +165,10 @@ export default function AssignmentEditor() {
             {/* Assignment Group */}
             <div className="row mb-3 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label htmlFor="wd-assignment-group" className="col-form-label">
+                    <label
+                        htmlFor="wd-assignment-group"
+                        className="col-form-label"
+                    >
                         Assignment Group
                     </label>
                 </div>
@@ -164,7 +189,10 @@ export default function AssignmentEditor() {
             {/* Display Grade as */}
             <div className="row mb-3 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label htmlFor="wd-display-grade" className="col-form-label">
+                    <label
+                        htmlFor="wd-display-grade"
+                        className="col-form-label"
+                    >
                         Display Grade as
                     </label>
                 </div>
@@ -183,10 +211,13 @@ export default function AssignmentEditor() {
                 </div>
             </div>
 
-            {/* Submission Type + Online Entry Options */}
+            {/* Submission Type & online options */}
             <div className="row mb-3 align-items-start">
                 <div className="col-sm-3 text-sm-end">
-                    <label htmlFor="wd-submission-type" className="col-form-label">
+                    <label
+                        htmlFor="wd-submission-type"
+                        className="col-form-label"
+                    >
                         Submission Type
                     </label>
                 </div>
@@ -203,7 +234,9 @@ export default function AssignmentEditor() {
                             <option>No Submission</option>
                         </select>
 
-                        <div className="fw-semibold mb-2">Online Entry Options</div>
+                        <div className="fw-semibold mb-2">
+                            Online Entry Options
+                        </div>
                         <div className="form-check">
                             <input
                                 className="form-check-input"
@@ -211,7 +244,10 @@ export default function AssignmentEditor() {
                                 id="wd-entry-text"
                                 disabled={disabled}
                             />
-                            <label className="form-check-label" htmlFor="wd-entry-text">
+                            <label
+                                className="form-check-label"
+                                htmlFor="wd-entry-text"
+                            >
                                 Text Entry
                             </label>
                         </div>
@@ -223,7 +259,10 @@ export default function AssignmentEditor() {
                                 defaultChecked
                                 disabled={disabled}
                             />
-                            <label className="form-check-label" htmlFor="wd-entry-url">
+                            <label
+                                className="form-check-label"
+                                htmlFor="wd-entry-url"
+                            >
                                 Website URL
                             </label>
                         </div>
@@ -234,7 +273,10 @@ export default function AssignmentEditor() {
                                 id="wd-entry-media"
                                 disabled={disabled}
                             />
-                            <label className="form-check-label" htmlFor="wd-entry-media">
+                            <label
+                                className="form-check-label"
+                                htmlFor="wd-entry-media"
+                            >
                                 Media Recordings
                             </label>
                         </div>
@@ -259,7 +301,10 @@ export default function AssignmentEditor() {
                                 id="wd-entry-files"
                                 disabled={disabled}
                             />
-                            <label className="form-check-label" htmlFor="wd-entry-files">
+                            <label
+                                className="form-check-label"
+                                htmlFor="wd-entry-files"
+                            >
                                 File Uploads
                             </label>
                         </div>
@@ -275,7 +320,10 @@ export default function AssignmentEditor() {
                 <div className="col-sm-9">
                     <div className="border rounded p-3">
                         <div className="mb-3">
-                            <label htmlFor="wd-assign-to" className="form-label">
+                            <label
+                                htmlFor="wd-assign-to"
+                                className="form-label"
+                            >
                                 Assign to
                             </label>
                             <select
@@ -293,7 +341,10 @@ export default function AssignmentEditor() {
                             </select>
                             <div className="mt-2">
                                 {assignees.map((x) => (
-                                    <span key={x} className="badge bg-light text-dark me-2">
+                                    <span
+                                        key={x}
+                                        className="badge bg-light text-dark me-2"
+                                    >
                                         {x}
                                     </span>
                                 ))}
@@ -302,7 +353,10 @@ export default function AssignmentEditor() {
 
                         <div className="row g-3">
                             <div className="col-md-6">
-                                <label htmlFor="wd-due-dt" className="form-label">
+                                <label
+                                    htmlFor="wd-due-dt"
+                                    className="form-label"
+                                >
                                     Due
                                 </label>
                                 <input
@@ -310,14 +364,19 @@ export default function AssignmentEditor() {
                                     type="datetime-local"
                                     className="form-control"
                                     value={due}
-                                    onChange={(e) => setDue(e.target.value)}
+                                    onChange={(e) =>
+                                        setDue(e.target.value)
+                                    }
                                     disabled={disabled}
                                 />
                             </div>
                             <div className="col-md-6">
                                 <div className="row">
                                     <div className="col-6">
-                                        <label htmlFor="wd-available-from" className="form-label">
+                                        <label
+                                            htmlFor="wd-available-from"
+                                            className="form-label"
+                                        >
                                             Available from
                                         </label>
                                         <input
@@ -325,12 +384,19 @@ export default function AssignmentEditor() {
                                             type="datetime-local"
                                             className="form-control"
                                             value={availableFrom}
-                                            onChange={(e) => setAvailableFrom(e.target.value)}
+                                            onChange={(e) =>
+                                                setAvailableFrom(
+                                                    e.target.value
+                                                )
+                                            }
                                             disabled={disabled}
                                         />
                                     </div>
                                     <div className="col-6">
-                                        <label htmlFor="wd-available-until" className="form-label">
+                                        <label
+                                            htmlFor="wd-available-until"
+                                            className="form-label"
+                                        >
                                             Until
                                         </label>
                                         <input
@@ -351,11 +417,17 @@ export default function AssignmentEditor() {
             {/* Actions */}
             <div className="row mt-4">
                 <div className="col-sm-9 offset-sm-3 d-flex gap-2">
-                    <Link href={`/Courses/${cid}/Assignments`} className="btn btn-light">
+                    <Link
+                        href={`/Courses/${cid}/Assignments`}
+                        className="btn btn-light"
+                    >
                         Cancel
                     </Link>
                     {canEdit && (
-                        <button onClick={onSave} className="btn btn-danger">
+                        <button
+                            onClick={onSave}
+                            className="btn btn-danger"
+                        >
                             Save
                         </button>
                     )}

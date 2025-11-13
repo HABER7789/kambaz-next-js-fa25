@@ -1,4 +1,4 @@
-// app/(Kambaz)/Account/reducer.ts
+
 import { createSlice } from "@reduxjs/toolkit";
 
 type User = {

@@ -1,8 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { modules as seedModules } from "../../../Database";
 import { v4 as uuidv4 } from "uuid";
 
-// ---- Types aligned to modules.json
+
 export interface Lesson {
     _id: string;
     name: string;
@@ -26,14 +25,14 @@ interface ModulesState {
 type AddModulePayload = {
     name: string;
     course: string;
-    description?: string; // optional when creating
+    description?: string;
 };
 
 type UpdateModulePayload = Module;
 
-// ---- Initial state
+// ---- Initial state: now EMPTY, server will populate
 const initialState: ModulesState = {
-    modules: seedModules as Module[],
+    modules: [],
 };
 
 // ---- Slice
@@ -41,6 +40,11 @@ const modulesSlice = createSlice({
     name: "modules",
     initialState,
     reducers: {
+        // hydrate from server
+        setModules: (state, { payload }: PayloadAction<Module[]>) => {
+            state.modules = payload;
+        },
+
         addModule: (state, { payload }: PayloadAction<AddModulePayload>) => {
             const newModule: Module = {
                 _id: uuidv4(),
@@ -57,7 +61,9 @@ const modulesSlice = createSlice({
         },
 
         updateModule: (state, { payload }: PayloadAction<UpdateModulePayload>) => {
-            state.modules = state.modules.map((m) => (m._id === payload._id ? payload : m));
+            state.modules = state.modules.map((m) =>
+                m._id === payload._id ? payload : m
+            );
         },
 
         editModule: (state, { payload: moduleId }: PayloadAction<string>) => {
@@ -68,5 +74,12 @@ const modulesSlice = createSlice({
     },
 });
 
-export const { addModule, deleteModule, updateModule, editModule } = modulesSlice.actions;
+export const {
+    setModules,
+    addModule,
+    deleteModule,
+    updateModule,
+    editModule,
+} = modulesSlice.actions;
+
 export default modulesSlice.reducer;

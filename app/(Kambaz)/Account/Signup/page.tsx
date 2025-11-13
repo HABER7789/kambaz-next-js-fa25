@@ -1,26 +1,89 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
+import { Alert, Button, FormControl, Spinner } from "react-bootstrap";
+import { useRouter } from "next/navigation";
+import { useAppDispatch } from "../../hooks";
+import { setCurrentUser } from "../reducer";
+import * as client from "../client";
+
+type SignupPayload = {
+    username: string;
+    password: string;
+};
+
+type HttpErrorShape = {
+    response?: { data?: { message?: string } };
+};
 
 export default function Signup() {
+    const [form, setForm] = useState<SignupPayload>({
+        username: "",
+        password: "",
+    });
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const router = useRouter();
+    const dispatch = useAppDispatch();
+
+    const doSignup = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+            const user = await client.signup(form);
+            dispatch(setCurrentUser(user));
+            router.push("/Account/Profile");
+        } catch (err: unknown) {
+            const maybe = err as HttpErrorShape;
+            const message = maybe.response?.data?.message ?? "Unable to sign up";
+            setError(message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
     return (
         <div id="wd-signup-screen" className="p-3" style={{ maxWidth: 360 }}>
-            <h3 className="mb-3">Signup</h3>
+            <h3 className="mb-3">Sign Up</h3>
 
-            <input id="wd-new-username" placeholder="username" className="form-control mb-2" />
-            <input id="wd-new-password" placeholder="password" type="password" className="form-control mb-3" />
+            {error && (
+                <Alert variant="danger" className="mb-3">
+                    {error}
+                </Alert>
+            )}
 
-            <Link
-                href="/Account/Profile"
+            <FormControl
+                id="wd-new-username"
+                placeholder="username"
+                className="mb-2"
+                value={form.username}
+                onChange={(e) =>
+                    setForm({ ...form, username: e.target.value })
+                }
+            />
+            <FormControl
+                id="wd-new-password"
+                placeholder="password"
+                type="password"
+                className="mb-3"
+                value={form.password}
+                onChange={(e) =>
+                    setForm({ ...form, password: e.target.value })
+                }
+            />
+
+            <Button
                 id="wd-signup-btn"
-                className="btn btn-primary w-100 mb-2"
+                className="w-100 mb-2"
+                disabled={busy}
+                onClick={doSignup}
             >
-                Signup
-            </Link>
+                {busy ? <Spinner animation="border" size="sm" /> : "Sign Up"}
+            </Button>
 
-            <Link href="/Account/Signin" id="wd-back-to-signin">
+            <a href="/Account/Signin" id="wd-back-to-signin">
                 Signin
-            </Link>
+            </a>
         </div>
     );
 }
