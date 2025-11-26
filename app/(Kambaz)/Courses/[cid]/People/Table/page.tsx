@@ -1,5 +1,6 @@
 "use client";
 
+import PeopleDetails from "../Details";
 import { useEffect, useState, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useSelector } from "react-redux";
@@ -7,16 +8,9 @@ import { Table, Button, FormControl, FormSelect } from "react-bootstrap";
 import { FaUserCircle } from "react-icons/fa";
 import { FaTrash, FaPencilAlt, FaSave, FaTimes, FaPlus } from "react-icons/fa";
 
-
-// was: "../../../store"
 import type { RootState } from "../../../../store";
-
-// was: "../../client"
 import * as courseClient from "../../../client";
-
-// was: "../../../Account/client"
 import * as accountClient from "../../../../Account/client";
-
 
 type User = {
     _id: string;
@@ -27,8 +21,8 @@ type User = {
     loginId: string;
     section: string;
     role: string;
-    lastActivity: string;
-    totalActivity: string;
+    lastActivity?: string;   // ← Changed to optional
+    totalActivity?: string;  // ← Changed to optional
 };
 
 const EMPTY_NEW_USER: Partial<User> = {
@@ -39,37 +33,59 @@ const EMPTY_NEW_USER: Partial<User> = {
     loginId: "",
     section: "",
     role: "STUDENT",
+    lastActivity: new Date().toISOString().slice(0, 10),  // ← Added
+    totalActivity: "00:00:00",  // ← Added
 };
 
-export default function PeopleTable() {
+type Props = {
+    users?: User[];
+    fetchUsers?: () => void;
+};
+
+export default function PeopleTable({ users, fetchUsers }: Props) {
     const { cid } = useParams() as { cid: string };
 
     const currentUser = useSelector(
         (s: RootState) => s.account.currentUser
     ) as { _id: string; role?: string } | null;
 
-    const canManage = useMemo(
+    const canOpenDetails = useMemo(
         () =>
             !!currentUser &&
-            (currentUser.role === "FACULTY" || currentUser.role === "TA"),
+            ["ADMIN", "FACULTY", "TA"].includes(currentUser.role ?? ""),
+        [currentUser]
+    );
+
+    const canManageCourseRoster = useMemo(
+        () =>
+            !!currentUser &&
+            ["FACULTY", "TA"].includes(currentUser.role ?? ""),
         [currentUser]
     );
 
     const [roster, setRoster] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
 
-    // editing
     const [editingId, setEditingId] = useState<string | null>(null);
     const [draft, setDraft] = useState<Partial<User> | null>(null);
 
-    // new user form
-    const [newUser, setNewUser] = useState<Partial<User>>({
-        ...EMPTY_NEW_USER,
-    });
+    const [newUser, setNewUser] = useState<Partial<User>>({ ...EMPTY_NEW_USER });
     const [creating, setCreating] = useState(false);
 
-    // ---------- load roster ----------
+    const [showDetails, setShowDetails] = useState(false);
+    const [showUserId, setShowUserId] = useState<string | null>(null);
+
+    const usingExternalUsers = Array.isArray(users);
+    const rows: User[] = usingExternalUsers ? users! : roster;
+
+    const canManage = usingExternalUsers ? false : canManageCourseRoster;
+    const canCreate = canManage && !usingExternalUsers;
+
     useEffect(() => {
+        if (usingExternalUsers) {
+            setLoading(false);
+            return;
+        }
         const load = async () => {
             setLoading(true);
             try {
@@ -83,10 +99,7 @@ export default function PeopleTable() {
             }
         };
         load();
-    }, [cid]);
-
-    // ---------- create user + enroll ----------
-    const canCreate = canManage;
+    }, [cid, usingExternalUsers]);
 
     const onCreate = async () => {
         if (!canCreate) return;
@@ -117,8 +130,8 @@ export default function PeopleTable() {
         }
     };
 
-    // ---------- edit / update ----------
     const startEdit = (u: User) => {
+        if (!canManage) return;
         setEditingId(u._id);
         setDraft({ ...u });
     };
@@ -132,16 +145,13 @@ export default function PeopleTable() {
         if (!editingId || !draft) return;
         try {
             const updated = await accountClient.updateUser(editingId, draft);
-            setRoster((r) =>
-                r.map((u) => (u._id === updated._id ? updated : u))
-            );
+            setRoster((r) => r.map((u) => (u._id === updated._id ? updated : u)));
             cancelEdit();
         } catch (e) {
             console.error("Failed to update user", e);
         }
     };
 
-    // ---------- delete ----------
     const onDelete = async (u: User) => {
         if (!canManage) return;
         if (
@@ -161,24 +171,63 @@ export default function PeopleTable() {
         }
     };
 
-    // ---------- render helpers ----------
+    const handleOpenDetails = (id: string) => {
+        if (!canOpenDetails) return;
+        setShowUserId(id);
+        setShowDetails(true);
+    };
+
+    const handleCloseDetails = () => {
+        setShowDetails(false);
+        setShowUserId(null);
+
+        if (fetchUsers) {
+            fetchUsers();
+        } else if (!usingExternalUsers) {
+            (async () => {
+                try {
+                    const data = await courseClient.findPeopleForCourse(cid);
+                    setRoster(data);
+                } catch (e) {
+                    console.error("Failed to refresh roster", e);
+                }
+            })();
+        }
+    };
+
     const renderRow = (u: User) => {
         const isEditing = editingId === u._id;
 
-        if (!isEditing || !draft) {
+        if (!isEditing || !draft || !canManage) {
+            // normal (non-editing) row; name is clickable for details
             return (
                 <tr key={u._id}>
                     <td className="wd-full-name text-nowrap">
-                        <FaUserCircle className="me-2 fs-1 text-secondary" />
-                        <span className="wd-first-name">{u.firstName}</span>{" "}
-                        <span className="wd-last-name">{u.lastName}</span>
+                        <span
+                            className={canOpenDetails ? "text-danger text-decoration-none" : ""}
+                            style={{
+                                cursor: canOpenDetails ? "pointer" : "default",
+                                transition: "opacity 0.2s"
+                            }}
+                            onMouseEnter={(e) => {
+                                if (canOpenDetails) e.currentTarget.style.opacity = "0.7";
+                            }}
+                            onMouseLeave={(e) => {
+                                if (canOpenDetails) e.currentTarget.style.opacity = "1";
+                            }}
+                            onClick={() => handleOpenDetails(u._id)}
+                        >
+                            <FaUserCircle className="me-2 fs-1 text-secondary" />
+                            <span className="wd-first-name">{u.firstName}</span>{" "}
+                            <span className="wd-last-name">{u.lastName}</span>
+                        </span>
                     </td>
                     <td className="wd-login-id">{u.loginId}</td>
                     <td className="wd-section">{u.section}</td>
                     <td className="wd-role">{u.role}</td>
-                    <td className="wd-last-activity">{u.lastActivity}</td>
-                    <td className="wd-total-activity">{u.totalActivity}</td>
-                    {canManage && (
+                    <td className="wd-last-activity">{u.lastActivity || "N/A"}</td>
+                    <td className="wd-total-activity">{u.totalActivity || "N/A"}</td>
+                    {canManage && !usingExternalUsers && (
                         <td className="text-nowrap">
                             <Button
                                 size="sm"
@@ -201,7 +250,7 @@ export default function PeopleTable() {
             );
         }
 
-        // editing mode
+        // editing mode (course roster only)
         return (
             <tr key={u._id}>
                 <td className="wd-full-name text-nowrap">
@@ -248,10 +297,11 @@ export default function PeopleTable() {
                         <option value="STUDENT">STUDENT</option>
                         <option value="TA">TA</option>
                         <option value="FACULTY">FACULTY</option>
+                        <option value="ADMIN">ADMIN</option>
                     </FormSelect>
                 </td>
-                <td>{u.lastActivity}</td>
-                <td>{u.totalActivity}</td>
+                <td>{u.lastActivity || "N/A"}</td>
+                <td>{u.totalActivity || "N/A"}</td>
                 <td className="text-nowrap">
                     <Button
                         size="sm"
@@ -261,11 +311,7 @@ export default function PeopleTable() {
                     >
                         <FaSave />
                     </Button>
-                    <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={cancelEdit}
-                    >
+                    <Button size="sm" variant="secondary" onClick={cancelEdit}>
                         <FaTimes />
                     </Button>
                 </td>
@@ -275,7 +321,11 @@ export default function PeopleTable() {
 
     return (
         <div id="wd-people-table">
-            <h3 className="mb-3">People</h3>
+            {showDetails && showUserId && (
+                <PeopleDetails uid={showUserId} onClose={handleCloseDetails} />
+            )}
+
+            {!usingExternalUsers && <h3 className="mb-3">People</h3>}
 
             {canCreate && (
                 <div className="mb-4 border rounded p-3">
@@ -288,10 +338,7 @@ export default function PeopleTable() {
                                 placeholder="Username"
                                 value={newUser.username ?? ""}
                                 onChange={(e) =>
-                                    setNewUser({
-                                        ...newUser,
-                                        username: e.target.value,
-                                    })
+                                    setNewUser({ ...newUser, username: e.target.value })
                                 }
                             />
                         </div>
@@ -300,10 +347,7 @@ export default function PeopleTable() {
                                 placeholder="First name"
                                 value={newUser.firstName ?? ""}
                                 onChange={(e) =>
-                                    setNewUser({
-                                        ...newUser,
-                                        firstName: e.target.value,
-                                    })
+                                    setNewUser({ ...newUser, firstName: e.target.value })
                                 }
                             />
                         </div>
@@ -312,10 +356,7 @@ export default function PeopleTable() {
                                 placeholder="Last name"
                                 value={newUser.lastName ?? ""}
                                 onChange={(e) =>
-                                    setNewUser({
-                                        ...newUser,
-                                        lastName: e.target.value,
-                                    })
+                                    setNewUser({ ...newUser, lastName: e.target.value })
                                 }
                             />
                         </div>
@@ -323,15 +364,13 @@ export default function PeopleTable() {
                             <FormSelect
                                 value={newUser.role ?? "STUDENT"}
                                 onChange={(e) =>
-                                    setNewUser({
-                                        ...newUser,
-                                        role: e.target.value,
-                                    })
+                                    setNewUser({ ...newUser, role: e.target.value })
                                 }
                             >
                                 <option value="STUDENT">STUDENT</option>
                                 <option value="TA">TA</option>
                                 <option value="FACULTY">FACULTY</option>
+                                <option value="ADMIN">ADMIN</option>
                             </FormSelect>
                         </div>
                         <div className="col-md-1 d-grid">
@@ -356,11 +395,11 @@ export default function PeopleTable() {
                         <th>Role</th>
                         <th>Last Activity</th>
                         <th>Total Activity</th>
-                        {canManage && <th />}
+                        {canManage && !usingExternalUsers && <th />}
                     </tr>
                 </thead>
                 <tbody>
-                    {loading && (
+                    {loading && !usingExternalUsers && (
                         <tr>
                             <td colSpan={canManage ? 7 : 6} className="text-muted">
                                 Loading roster...
@@ -368,12 +407,14 @@ export default function PeopleTable() {
                         </tr>
                     )}
 
-                    {!loading && roster.map(renderRow)}
+                    {!loading && rows.map(renderRow)}
 
-                    {!loading && roster.length === 0 && (
+                    {!loading && rows.length === 0 && (
                         <tr>
                             <td colSpan={canManage ? 7 : 6} className="text-muted">
-                                No people enrolled in this course.
+                                {usingExternalUsers
+                                    ? "No users found."
+                                    : "No people enrolled in this course."}
                             </td>
                         </tr>
                     )}
