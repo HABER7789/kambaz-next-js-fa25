@@ -13,7 +13,7 @@ const axiosWithCredentials = axios.create({
 // Now use relative paths instead of repeating the full URL
 const COURSES_API = "/api/courses";
 const USERS_API = "/api/users";
-const MODULES_API = "/api/modules";
+// const MODULES_API = "/api/modules"; // removed because unused
 const ASSIGNMENTS_API = "/api/assignments";
 const ENROLLMENTS_API = "/api/users/current/enrollments";
 
@@ -100,22 +100,24 @@ export const createModuleForCourse = async (
     return data;
 };
 
-export const deleteModule = async (moduleId: string) => {
+export const deleteModule = async (courseId: string, moduleId: string) => {
     const { data } = await axiosWithCredentials.delete(
-        `${MODULES_API}/${moduleId}`,
+        `${COURSES_API}/${courseId}/modules/${moduleId}`,
     );
     return data;
 };
 
 export const updateModule = async (
+    courseId: string,
     module: ModulePayload & { _id: string },
 ) => {
     const { data } = await axiosWithCredentials.put(
-        `${MODULES_API}/${module._id}`,
+        `${COURSES_API}/${courseId}/modules/${module._id}`,
         module,
     );
     return data;
 };
+
 
 // ---------- Assignments ----------
 export const findAssignmentsForCourse = async (courseId: string) => {

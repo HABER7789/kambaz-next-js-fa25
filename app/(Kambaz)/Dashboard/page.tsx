@@ -24,7 +24,7 @@ type Course = {
     img: string;
 };
 
-type User = { _id: string; role?: "STUDENT" | "FACULTY" | "TA" } | null;
+type User = { _id: string; role?: "STUDENT" | "FACULTY" | "TA" | "ADMIN" } | null;
 
 const NEW_COURSE_TEMPLATE: Course = {
     _id: "0",
@@ -41,7 +41,7 @@ export default function Dashboard() {
     const enrollState = useAppSelector((s) => s.enrollments);
 
     const isStaff =
-        !!currentUser && (currentUser.role === "FACULTY" || currentUser.role === "TA");
+        !!currentUser && (currentUser.role === "FACULTY" || currentUser.role === "TA" || currentUser.role === "ADMIN");
 
     const [showOnlyMyEnrollments, setShowOnlyMyEnrollments] =
         useState<boolean>(true);

@@ -31,7 +31,7 @@ export default function Assignments() {
 
     const canEdit =
         !!currentUser &&
-        (currentUser.role === "FACULTY" || currentUser.role === "TA");
+        (currentUser.role === "FACULTY" || currentUser.role === "TA" || currentUser.role === "ADMIN");
 
     const list = useSelector((s: RootState) =>
         s.assignments.assignments.filter((a) => a.course === cid)

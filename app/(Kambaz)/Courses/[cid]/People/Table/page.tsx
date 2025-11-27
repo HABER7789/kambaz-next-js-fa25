@@ -59,7 +59,7 @@ export default function PeopleTable({ users, fetchUsers }: Props) {
     const canManageCourseRoster = useMemo(
         () =>
             !!currentUser &&
-            ["FACULTY", "TA"].includes(currentUser.role ?? ""),
+            ["ADMIN", "FACULTY", "TA"].includes(currentUser.role ?? ""),
         [currentUser]
     );
 
