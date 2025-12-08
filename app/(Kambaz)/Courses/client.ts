@@ -327,3 +327,55 @@ export const deleteQuestionOnServer = async (questionId: string) => {
     return data;
 };
 
+// ---------- Quiz Attempts ----------
+
+export type QuizAnswerPayload = {
+    questionId: string;
+    chosenChoiceIndex?: number | null;
+    chosenBoolean?: boolean | null;
+    textAnswer?: string | null;
+};
+
+export type QuizAttemptAnswer = {
+    questionId: string;
+    chosenChoiceIndex?: number | null;
+    chosenBoolean?: boolean | null;
+    textAnswer?: string | null;
+    correct: boolean;
+    pointsAwarded: number;
+};
+
+export type QuizAttempt = {
+    _id: string;
+    quiz: string;
+    course: string;
+    user: string;
+    score: number;
+    totalPoints: number;
+    createdAt?: string;
+    answers: QuizAttemptAnswer[];
+};
+
+export const submitQuizAttempt = async (
+    quizId: string,
+    payload: { answers: QuizAnswerPayload[] },
+): Promise<QuizAttempt> => {
+    const { data } = await axiosWithCredentials.post(
+        `${QUIZZES_API}/${quizId}/attempts`,
+        payload,
+    );
+    return data;
+};
+
+export const findQuizAttempts = async (
+    quizId: string,
+    mine?: boolean,
+): Promise<QuizAttempt[]> => {
+    const { data } = await axiosWithCredentials.get(
+        `${QUIZZES_API}/${quizId}/attempts`,
+        { params: mine ? { mine: "true" } : undefined },
+    );
+    return data;
+};
+
+

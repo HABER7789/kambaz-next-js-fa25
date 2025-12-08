@@ -89,7 +89,7 @@ export default function KambazNavigation() {
     return (
         <ListGroup
             id="wd-kambaz-navigation"
-            className="rounded-0 position-fixed bottom-0 top-0 bg-black z-2"
+            className="rounded-0 position-fixed bottom-0 top-0 bg-black z-2 d-none d-md-flex"
             style={{ width: 115 }}
         >
             <ListGroupItem
@@ -99,7 +99,12 @@ export default function KambazNavigation() {
                 href="https://www.northeastern.edu/"
                 id="wd-neu-link"
             >
-                <Image src="/images/neu.png" height={55} width={75} alt="Northeastern University" />
+                <Image
+                    src="/images/neu.png"
+                    height={55}
+                    width={75}
+                    alt="Northeastern University"
+                />
             </ListGroupItem>
 
             {links.map((link) => (
@@ -107,4 +112,5 @@ export default function KambazNavigation() {
             ))}
         </ListGroup>
     );
+
 }
