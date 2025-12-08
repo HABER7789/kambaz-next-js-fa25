@@ -13,9 +13,11 @@ const axiosWithCredentials = axios.create({
 // Now use relative paths instead of repeating the full URL
 const COURSES_API = "/api/courses";
 const USERS_API = "/api/users";
-// const MODULES_API = "/api/modules"; // removed because unused
 const ASSIGNMENTS_API = "/api/assignments";
+const QUIZZES_API = "/api/quizzes";
 const ENROLLMENTS_API = "/api/users/current/enrollments";
+const QUESTIONS_API = "/api/questions";
+
 
 export type CoursePayload = {
     _id?: string;
@@ -118,7 +120,6 @@ export const updateModule = async (
     return data;
 };
 
-
 // ---------- Assignments ----------
 export const findAssignmentsForCourse = async (courseId: string) => {
     const { data } = await axiosWithCredentials.get(
@@ -200,3 +201,129 @@ export const unenrollUserFromCourse = async (
     );
     return data;
 };
+
+// ---------- Quizzes ----------
+
+export type QuizPayload = {
+    _id?: string;
+    course?: string;
+    title: string;
+    description?: string;
+    points: number;
+
+    quizType?: string;
+    assignmentGroup?: string;
+    shuffleAnswers?: boolean;
+
+    timeLimitEnabled?: boolean;
+    timeLimitMinutes?: number | null;
+
+    multipleAttemptsEnabled?: boolean;
+    multipleAttemptsCount?: number | null;
+
+    showCorrectAnswers?: boolean;
+
+    accessCode?: string;
+    oneQuestionAtATime?: boolean;
+    webcamRequired?: boolean;
+    lockQuestionsAfterAnswering?: boolean;
+
+    published?: boolean;
+
+    due?: string;
+    availableFrom?: string;
+    until?: string;
+};
+
+
+export const findQuizzesForCourse = async (courseId: string) => {
+    const { data } = await axiosWithCredentials.get(
+        `${COURSES_API}/${courseId}/quizzes`
+    );
+    return data;
+};
+
+export const createQuizForCourse = async (
+    courseId: string,
+    quiz: QuizPayload
+) => {
+    const { data } = await axiosWithCredentials.post(
+        `${COURSES_API}/${courseId}/quizzes`,
+        quiz
+    );
+    return data;
+};
+
+export const deleteQuizOnServer = async (quizId: string) => {
+    const { data } = await axiosWithCredentials.delete(
+        `${QUIZZES_API}/${quizId}`
+    );
+    return data;
+};
+
+export const updateQuizOnServer = async (
+    quiz: QuizPayload & { _id: string }
+) => {
+    const { data } = await axiosWithCredentials.put(
+        `${QUIZZES_API}/${quiz._id}`,
+        quiz
+    );
+    return data;
+};
+
+// ---------- Quiz Questions ----------
+
+export type QuestionPayload = {
+    _id?: string;
+    quiz?: string;
+    course?: string;
+
+    type: "MULTIPLE_CHOICE" | "TRUE_FALSE" | "FILL_IN_THE_BLANK";
+
+    title: string;
+    text?: string;
+    points: number;
+
+    choices?: string[];
+    correctChoiceIndex?: number;
+
+    correctBoolean?: boolean;
+
+    blankAnswers?: string[];
+};
+
+export const findQuestionsForQuiz = async (quizId: string) => {
+    const { data } = await axiosWithCredentials.get(
+        `${QUIZZES_API}/${quizId}/questions`,
+    );
+    return data;
+};
+
+export const createQuestionForQuiz = async (
+    quizId: string,
+    question: QuestionPayload,
+) => {
+    const { data } = await axiosWithCredentials.post(
+        `${QUIZZES_API}/${quizId}/questions`,
+        question,
+    );
+    return data;
+};
+
+export const updateQuestionOnServer = async (
+    question: QuestionPayload & { _id: string },
+) => {
+    const { data } = await axiosWithCredentials.put(
+        `${QUESTIONS_API}/${question._id}`,
+        question,
+    );
+    return data;
+};
+
+export const deleteQuestionOnServer = async (questionId: string) => {
+    const { data } = await axiosWithCredentials.delete(
+        `${QUESTIONS_API}/${questionId}`,
+    );
+    return data;
+};
+
